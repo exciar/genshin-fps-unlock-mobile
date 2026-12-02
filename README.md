@@ -58,7 +58,28 @@
 
  ### Game updates
  - Google Play can't update the patched app, because it's signed with a different key. Each new version goes through the patcher instead
- - Get the new version's official APKs, either pulled from another device or downloaded from a mirror. The signer check rejects anything that isn't the official certificate
+ - **One command:** `update.py` does the whole update. On Windows you can double-click `Update.cmd` instead
+   ```bash
+   python update.py
+   ```
+ - One-time setup: copy `update-config.example.json` to `update-config.json` and fill in:
+   - the paths to `adb`, `java` and the build-tools folder
+   - the keystore and password file you used for the first install
+   - optionally, your phone's ADB `serial`
+ - It checks that the installed game is signed with your saved key and reads its version
+ - It downloads the latest official bundle (XAPK from APKPure). Every APK inside must carry the official Genshin certificate, so the download host doesn't have to be trusted
+ - It refuses a bundle that is older than or the same as the installed version
+ - It patches and re-signs with your key. A build of the same bundle prepared earlier is reused
+ - It installs over the game with `adb install-multiple -r`. On Xiaomi phones, tap **Install** on the USB prompt
+ - It checks that the app ID and first-install time are unchanged, so your data was kept, then opens the game so it can download the new content
+ - Options:
+   - `--source FILE` uses an official `.xapk`/`.apkm`/`.apks` bundle, APK or folder you downloaded yourself. You can also drag the file onto `Update.cmd`
+   - `--check` only checks the phone, the installed version and the key
+   - `--prepare-only` builds and verifies without touching the phone
+   - `--download-only` only downloads the latest bundle
+   - `--no-launch` leaves the game closed afterwards
+ >`update.py` never uninstalls or clears the game. If anything fails, the old version stays installed.
+ - **By hand:** get the new version's official APKs, either pulled from another device or downloaded from a mirror. The signer check rejects anything that isn't the official certificate
  - Build with the **same** keystore:
    ```bash
    python genshin_fps_patcher.py build --apks genshin-7.3 --out out --build-tools ... --keystore my-genshin.p12 --ks-pass file:my-genshin.password
@@ -128,5 +149,6 @@
  - 首次安装：`python genshin_fps_patcher.py swap --out out`（备份约 35 GB 游戏数据 → 卸载官方版 → 安装修改版 → 恢复数据并修复权限）。弹出"USB安装"提示时请在手机上点击安装
  - 之后需要重新登录。确认游戏正常后删除备份
  - 游戏内：设置 → 图像 → 帧率设为 **60**，实际运行为 120
- - 游戏更新：获取新版官方 APK，用**同一个**密钥执行 `build`，再执行 `python genshin_fps_patcher.py install --out out`，覆盖安装并保留数据和登录
+ - 游戏更新（一条命令）：把 `update-config.example.json` 复制为 `update-config.json` 并填好路径和密钥，之后连接手机执行 `python update.py`（Windows 可双击 `Update.cmd`）。脚本会下载最新官方安装包、校验官方签名、拒绝降级、打补丁、用你的密钥签名并覆盖安装，保留数据和登录。已下载的安装包可用 `--source 文件` 或拖到 `Update.cmd` 上
+ - 手动更新：获取新版官方 APK，用**同一个**密钥执行 `build`，再执行 `python genshin_fps_patcher.py install --out out`
  >HyperOS 可能把游戏的屏幕刷新率锁在 60 Hz，可用 `adb shell settings put secure miui_refresh_rate 120` 解除。
